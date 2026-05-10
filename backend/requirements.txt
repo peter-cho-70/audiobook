@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+google-generativeai
+youtube-transcript-api
+beautifulsoup4
+requests
+python-dotenv
+yt-dlp

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Platform - 개인 맞춤형 오디오 소식</title>
+    <meta name="description" content="뉴스, 증권, 지식을 소리로 듣는 개인 맞춤형 오디오 플랫폼">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dark-theme">
+    <div id="app">
+        <!-- Zone A: Header -->
+        <header id="header" class="glass">
+            <div class="logo">
+                <i class="fas fa-microphone-lines"></i>
+                <span>AudioBox</span>
+            </div>
+            <nav class="channel-selector">
+                <button class="channel-btn active" data-channel="news">뉴스</button>
+                <button class="channel-btn" data-channel="stocks">증권</button>
+                <button class="channel-btn" data-channel="knowledge">지식</button>
+                <button class="channel-btn" data-channel="youtube">유튜브</button>
+            </nav>
+            <div class="user-actions">
+                <div class="view-mode-toggle">
+                    <button id="view-mode-pc" class="view-btn active" title="PC 모드"><i class="fas fa-desktop"></i></button>
+                    <button id="view-mode-mobile" class="view-btn" title="모바일 모드"><i class="fas fa-mobile-screen"></i></button>
+                </div>
+                <button id="refresh-btn"><i class="fas fa-rotate"></i></button>
+                <div class="avatar"></div>
+            </div>
+        </header>
+
+        <main id="content-area">
+            <!-- Zone B: Category Tabs (Only for News) -->
+            <section id="category-tabs">
+                <div class="tabs-container">
+                    <button class="tab active">전체</button>
+                    <button class="tab">정치</button>
+                    <button class="tab">경제</button>
+                    <button class="tab">사회</button>
+                    <button class="tab">IT/과학</button>
+                    <button class="tab">세계</button>
+                </div>
+            </section>
+
+            <!-- Zone C: Content List -->
+            <section id="content-list">
+                <div class="list-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <h2 id="channel-title">최신 뉴스 브리핑</h2>
+                        <span class="update-time">방금 업데이트됨</span>
+                    </div>
+                    <div class="header-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <button id="clear-category-btn" title="현재 탭 초기화" style="padding: 9px 12px; border-radius: 8px; border: 1px solid #ff4757; background: rgba(255, 71, 87, 0.1); color: #ff4757; cursor: pointer; transition: 0.3s;"><i class="fas fa-eraser"></i></button>
+                        <button id="download-backup-btn" title="전체 데이터 백업" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--accent-color); background: rgba(124, 77, 255, 0.1); color: white; cursor: pointer; transition: 0.3s;"><i class="fas fa-save"></i></button>
+                        <button id="upload-backup-btn" title="데이터 불러오기" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--accent-color); background: rgba(124, 77, 255, 0.1); color: white; cursor: pointer; transition: 0.3s;"><i class="fas fa-folder-open"></i></button>
+                        <input type="file" id="backup-file-input" style="display: none;" accept=".json">
+                        <div id="favorite-channels-group" style="display: none; gap: 5px; align-items: center;"></div>
+                        <div id="channel-search-group" style="display: none; align-items: center; gap: 5px;">
+                            <input type="text" id="header-channel-input" placeholder="유튜브 채널(예:@3protv)" style="width: 170px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.3); color: white; outline: none; font-size: 0.9rem; font-family: inherit;">
+                            <button id="save-channel-btn" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--accent-color); background: rgba(124, 77, 255, 0.1); color: #ffd32a; cursor: pointer; transition: 0.3s;" title="즐겨찾기 추가/해제"><i class="far fa-star" id="save-channel-icon"></i></button>
+                            <button id="header-lookup-btn" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--accent-color); background: rgba(124, 77, 255, 0.1); color: var(--accent-color); cursor: pointer; transition: 0.3s;" title="검색"><i class="fas fa-search"></i></button>
+                        </div>
+                        <button id="fetch-news-btn" style="padding: 10px 15px; border-radius: 12px; background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); cursor: pointer; font-weight: 600; transition: 0.3s; font-family: inherit;">
+                            <i class="fas fa-sync-alt" style="margin-right: 5px;"></i> 뉴스 가져오기
+                        </button>
+                        <button id="add-item-btn" style="padding: 10px 15px; border-radius: 12px; background: rgba(124, 77, 255, 0.15); color: var(--accent-color); border: 1px solid var(--accent-color); cursor: pointer; font-weight: 600; transition: 0.3s; font-family: inherit;">
+                            <i class="fas fa-plus" style="margin-right: 5px;"></i> 항목 추가
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="header-videos-list" style="display: none; margin-bottom: 20px; padding: 15px; background: rgba(124,77,255,0.05); border-radius: 12px; border: 1px solid var(--accent-color);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center;">
+                        <span style="font-weight: bold; color: var(--text-primary); font-size: 0.95rem;"><i class="fab fa-youtube" style="color: #ff0000; margin-right: 5px;"></i>채널 최신 영상 (클릭 시 요약 등록)</span>
+                        <button id="close-videos-list" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px;"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="videos-list-container" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+
+                <div id="quick-ai-box" style="display: none; margin-bottom: 25px; padding: 15px; background: rgba(124,77,255,0.05); border-radius: 12px; border: 1px dashed var(--accent-color);">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="quick-url-input" placeholder="영상이나 글 URL을 여기에 붙여넣고 즉시 요약..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.5); color: white; outline: none; font-family: inherit;">
+                        <button id="quick-ai-btn" style="padding: 0 20px; border-radius: 8px; border: none; background: var(--accent-color); color: white; font-weight: bold; cursor: pointer; white-space: nowrap; transition: 0.3s;"><i class="fas fa-robot"></i> AI 요약 등록</button>
+                    </div>
+                </div>
+
+                <div id="articles-container">
+                    <!-- Articles will be injected here -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Zone D: Player (Fixed Bottom) -->
+        <footer id="player-bar" class="glass">
+            <div class="player-content">
+                <div class="current-track-info">
+                    <div class="track-thumb">
+                        <i class="fas fa-newspaper"></i>
+                    </div>
+                    <div class="track-details">
+                        <h3 id="current-title">재생할 콘텐츠를 선택하세요</h3>
+                        <p id="current-meta">AudioBox 브리핑 모드</p>
+                    </div>
+                </div>
+
+                <div class="player-controls">
+                    <div class="control-buttons">
+                        <button id="skip-back-btn" class="sub-btn" title="5초 뒤로"><i class="fas fa-rotate-left"></i></button>
+                        <button id="play-pause-btn" class="main-btn"><i class="fas fa-play"></i></button>
+                        <button id="skip-forward-btn" class="sub-btn" title="5초 앞으로"><i class="fas fa-rotate-right"></i></button>
+                    </div>
+                    <div class="progress-container">
+                        <span class="time current">0:00</span>
+                        <div class="progress-bar">
+                            <div id="progress-fill"></div>
+                        </div>
+                        <span class="time total">0:00</span>
+                    </div>
+                </div>
+
+                <div class="extra-controls">
+                    <div class="voice-selector-container">
+                        <label for="voice-select"><i class="fas fa-comment-dots"></i></label>
+                        <select id="voice-select" class="glass-select">
+                            <option value="">음성 선택 중...</option>
+                        </select>
+                    </div>
+                    <div class="speed-selector">
+                        <button id="speed-btn">1.0x</button>
+                    </div>
+                    <button id="volume-btn"><i class="fas fa-volume-high"></i></button>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Full Screen Player (Focus Mode) -->
+        <div id="full-player" class="glass-overlay hidden">
+            <button id="close-full-player"><i class="fas fa-chevron-down"></i></button>
+            <div class="full-player-content">
+                <div class="full-track-meta">
+                    <span id="full-category">CATEGORY</span>
+                    <h2 id="full-title">Article Title</h2>
+                    <a id="full-source-link" href="#" target="_blank" style="display: none; margin-top: 15px; display: inline-flex; align-items: center; gap: 8px; color: var(--accent-color); text-decoration: none; font-size: 1rem; padding: 8px 16px; border-radius: 20px; background: rgba(124, 77, 255, 0.1); border: 1px solid var(--accent-color); transition: 0.3s;"><i class="fas fa-external-link-alt"></i> 원본 기사 보기</a>
+                </div>
+                <div id="highlight-container" class="scrolling-text">
+                    <!-- Synced text will be injected here -->
+                </div>
+                <div class="full-controls-wrapper">
+                    <div class="progress-container large">
+                        <div class="progress-bar large">
+                            <div id="full-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="full-control-buttons">
+                        <button id="full-skip-back" class="sub-btn" title="5초 뒤로"><i class="fas fa-rotate-left"></i></button>
+                        <button id="full-play-pause" class="main-btn large"><i class="fas fa-play"></i></button>
+                        <button id="full-skip-forward" class="sub-btn" title="5초 앞으로"><i class="fas fa-rotate-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Item Modal -->
+        <div id="add-modal" class="glass-overlay hidden" style="justify-content: center; align-items: center; padding: 20px; z-index: 3000;">
+            <div class="modal-content glass" style="width: 100%; max-width: 600px; padding: 40px; border-radius: 24px; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+                <button id="close-add-modal" style="position: absolute; top: 25px; right: 25px; background: transparent; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer; transition: 0.3s;"><i class="fas fa-times"></i></button>
+                
+                <h2 style="margin-bottom: 25px; font-size: 1.8rem; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-pen-to-square" style="color: var(--accent-color);"></i> 새 콘텐츠 추가
+                </h2>
+                
+                <div style="margin-bottom: 25px; padding: 18px; background: rgba(124,77,255,0.05); border-radius: 12px; border: 1px dashed var(--accent-color);">
+                    <label style="display: block; margin-bottom: 10px; color: var(--text-primary); font-weight: 600;"><i class="fas fa-wand-magic-sparkles" style="color: #ffd32a;"></i> AI 자동 요약 (제미나이 연동)</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="add-url" placeholder="유튜브, 증권, 지식 URL 붙여넣기..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.5); color: white; outline: none; font-family: inherit;">
+                        <button id="ai-summarize-btn" style="padding: 0 20px; border-radius: 8px; border: none; background: var(--accent-color); color: white; font-weight: bold; cursor: pointer; white-space: nowrap; transition: 0.3s;"><i class="fas fa-robot"></i> 요약하기</button>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-secondary); font-weight: 600;">콘텐츠 제목 (직접 입력 가능)</label>
+                    <input type="text" id="add-title" placeholder="제목을 입력하세요..." style="width: 100%; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.3); color: white; outline: none; font-size: 1.05rem; font-family: inherit;">
+                </div>
+                
+                <div style="margin-bottom: 30px;">
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-secondary); font-weight: 600;">본문 내용</label>
+                    <textarea id="add-content" rows="10" placeholder="여기에 오디오로 변환할 텍스트를 붙여넣으세요..." style="width: 100%; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.3); color: white; outline: none; resize: vertical; line-height: 1.6; font-size: 1rem; font-family: inherit;"></textarea>
+                </div>
+                
+                <button id="add-submit-btn" style="width: 100%; padding: 16px; border-radius: 12px; border: none; background: var(--accent-color); color: white; font-size: 1.15rem; font-weight: 700; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px var(--accent-glow);">
+                    현재 항목에 추가하기 <i class="fas fa-plus" style="margin-left: 8px;"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
