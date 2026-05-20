@@ -546,3 +546,178 @@ body.mobile-view {
     .full-control-buttons { gap: 30px; }
     .main-btn.large { width: 65px; height: 65px; font-size: 1.5rem; }
 }
+/* Bible Selector Styles */
+.bible-selector-card {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    padding: 25px;
+    border-radius: 20px;
+    background: rgba(124, 77, 255, 0.05);
+    border: 1px solid var(--accent-color);
+    flex-wrap: wrap;
+}
+
+.selector-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 150px;
+}
+
+.selector-group label {
+    font-size: 0.85rem;
+    color: var(--accent-color);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.premium-select {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-color);
+    color: white;
+    padding: 12px 15px;
+    border-radius: 12px;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1rem;
+    transition: var(--transition);
+}
+
+.premium-select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.bible-action-btn {
+    padding: 14px 28px;
+    background: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 15px var(--accent-glow);
+}
+
+.bible-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+.bible-action-btn:active {
+    transform: translateY(0);
+}
+
+@media (max-width: 768px) {
+    .bible-selector-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .selector-group {
+        min-width: 100%;
+    }
+    .bible-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+/* Settings & Profile Styles */
+.settings-label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.premium-input {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-color);
+    color: white;
+    padding: 15px;
+    border-radius: 12px;
+    outline: none;
+    font-family: inherit;
+    font-size: 1rem;
+    transition: var(--transition);
+}
+
+.premium-input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.custom-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1px solid transparent;
+}
+
+.custom-checkbox:hover {
+    background: rgba(124, 77, 255, 0.1);
+}
+
+.custom-checkbox input:checked + span {
+    color: var(--accent-color);
+}
+
+.custom-checkbox input {
+    accent-color: var(--accent-color);
+    width: 18px;
+    height: 18px;
+}
+
+.stock-tag {
+    background: rgba(124, 77, 255, 0.15);
+    color: var(--accent-color);
+    border: 1px solid var(--accent-color);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stock-tag i {
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.5);
+    transition: 0.2s;
+}
+
+.stock-tag i:hover {
+    color: #ff4757;
+}
+
+.channel-btn.highlight {
+    background: linear-gradient(135deg, var(--accent-color) 0%, #a29bfe 100%);
+    color: white;
+    font-weight: 700;
+    border: none;
+    box-shadow: 0 4px 15px var(--accent-glow);
+}
+
+.channel-btn.highlight:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+.channel-btn.highlight i {
+    margin-right: 5px;
+}

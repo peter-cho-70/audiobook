@@ -32,6 +32,7 @@ app.add_middleware(
 class SummarizeRequest(BaseModel):
     url: str
     category: str
+    full_content: bool = False
 
 class ChannelRequest(BaseModel):
     handle: str
@@ -165,37 +166,42 @@ async def summarize_content(req: SummarizeRequest):
         if not source_text or len(source_text) < 50:
             raise ValueError("추출된 텍스트가 너무 짧습니다. 다른 URL을 시도해주세요.")
         
-        # 2. 제미나이 AI에 요약 요청 (속도와 안정성을 위해 gemini-1.5-flash 사용)
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        if req.full_content:
+            summarized_text = source_text
+        else:
+            # 2. 제미나이 AI에 요약 요청 (속도와 안정성을 위해 gemini-3.5-flash 사용)
+            model = genai.GenerativeModel('gemini-3.5-flash')
+            
+            prompt = f"""
+            당신은 오디오북/라디오 뉴스 아나운서의 브리핑 원고를 작성하는 전문 AI입니다.
+            다음 제공된 원본 텍스트를 분석하고, 귀로 들었을 때 자연스럽고 호흡이 편안한 스크립트로 요약 및 재구성해주세요.
+            
+            [카테고리: {req.category}]
+            
+            규칙:
+            1. 분량은 아나운서가 2~3분 내외로 읽을 수 있는 충분한 분량(공백 포함 약 1000~1500자)으로 상세하게 작성하세요.
+            2. 특수기호나 이모티콘은 오디오 재생에 방해되므로 절대 사용하지 마세요. (마침표, 쉼표, 물음표만 허용)
+            3. 문장은 '~했습니다.', '~입니다.'와 같이 자연스러운 구어체/경어체로 작성하세요.
+            4. 원문의 핵심 정보를 하나도 빠뜨리지 말고 조리 있게 설명하세요.
+            5. 오직 요약된 본문 텍스트만 출력하세요. (제목이나 도입부 인사말, 부연 설명 등은 제외)
+            
+            [원본 텍스트]
+            {source_text}
+            """
+            
+            response = model.generate_content(prompt)
+            summarized_text = response.text.strip()
         
-        prompt = f"""
-        당신은 오디오북/라디오 뉴스 아나운서의 브리핑 원고를 작성하는 전문 AI입니다.
-        다음 제공된 원본 텍스트를 분석하고, 귀로 들었을 때 자연스럽고 호흡이 편안한 스크립트로 요약 및 재구성해주세요.
-        
-        [카테고리: {req.category}]
-        
-        규칙:
-        1. 분량은 아나운서가 2~3분 내외로 읽을 수 있는 충분한 분량(공백 포함 약 1000~1500자)으로 상세하게 작성하세요.
-        2. 특수기호나 이모티콘은 오디오 재생에 방해되므로 절대 사용하지 마세요. (마침표, 쉼표, 물음표만 허용)
-        3. 문장은 '~했습니다.', '~입니다.'와 같이 자연스러운 구어체/경어체로 작성하세요.
-        4. 원문의 핵심 정보를 하나도 빠뜨리지 말고 조리 있게 설명하세요.
-        5. 오직 요약된 본문 텍스트만 출력하세요. (제목이나 도입부 인사말, 부연 설명 등은 제외)
-        
-        [원본 텍스트]
-        {source_text}
-        """
-        
-        response = model.generate_content(prompt)
-        summarized_text = response.text.strip()
+        # 오디오 재생을 위한 텍스트 정제 (마크다운 기호 제거)
         
         # 오디오 재생을 위한 텍스트 정제 (마크다운 기호 제거)
         summarized_text = re.sub(r'[\*\#\[\]\(\)\_\-]', ' ', summarized_text)
         summarized_text = re.sub(r'\s{2,}', ' ', summarized_text).strip()
         
         return {
-            "title": f"[AI 요약] {title}",
+            "title": f"[{'원문' if req.full_content else 'AI 요약'}] {title}",
             "content": summarized_text,
-            "meta": f"Gemini 2.5 Flash • {req.category} 상세 브리핑",
+            "meta": f"{'원본 텍스트' if req.full_content else 'Gemini 1.5 Flash'} • {req.category} 상세 브리핑",
             "source_url": req.url
         }
         

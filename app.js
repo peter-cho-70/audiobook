@@ -77,6 +77,14 @@ class AudioPlayer {
         } else {
             this.favoriteChannels = savedFavs;
         }
+
+        let savedProfile = JSON.parse(localStorage.getItem('userProfile'));
+        this.userProfile = savedProfile || {
+            name: '사용자',
+            newsInterests: ['정치', '경제', '사회', 'IT/과학', '세계'],
+            stockInterests: ['삼성전자'],
+            bibleMode: 'sequential'
+        };
         
         this.init();
     }
@@ -99,7 +107,7 @@ class AudioPlayer {
             if (channelTitle) channelTitle.textContent = '최신 뉴스 브리핑';
         } else {
             if (tabsSection) tabsSection.style.display = 'none';
-            const names = { stocks: '증권 리포트', knowledge: '지식 창고', youtube: '유튜브 요약', saved: '보관함' };
+            const names = { stocks: '증권 리포트', knowledge: '지식 창고', youtube: '유튜브 요약', saved: '보관함', bible: '성경 말씀', routine: '🌅 모닝 루틴' };
             if (channelTitle) channelTitle.textContent = names[this.currentChannel] || '';
         }
         
@@ -111,6 +119,11 @@ class AudioPlayer {
         const aiBox = document.getElementById('quick-ai-box');
         if (aiBox) {
             aiBox.style.display = ['stocks', 'knowledge', 'youtube'].includes(this.currentChannel) ? 'block' : 'none';
+        }
+
+        const bibleSelector = document.getElementById('bible-selector');
+        if (bibleSelector) {
+            bibleSelector.style.display = (this.currentChannel === 'bible') ? 'block' : 'none';
         }
             
         const channelSearchGroup = document.getElementById('channel-search-group');
@@ -135,6 +148,127 @@ class AudioPlayer {
         }
         
         this.renderFavoriteChannels();
+        this.renderBibleSelector();
+    }
+
+    renderBibleSelector() {
+        if (this.currentChannel !== 'bible') return;
+        
+        const bookSelect = document.getElementById('bible-book-select');
+        const chapterSelect = document.getElementById('bible-chapter-select');
+        const verseSelect = document.getElementById('bible-verse-select');
+        
+        if (!bookSelect || !BIBLE_META || !BIBLE_VERSES) return;
+        
+        // Populate Books - Only those with available content
+        if (bookSelect.options.length === 0) {
+            const availableBookIds = new Set(Object.keys(BIBLE_VERSES).map(key => parseInt(key.split('-')[0])));
+            
+            BIBLE_META.forEach(book => {
+                if (availableBookIds.has(book.id)) {
+                    const opt = document.createElement('option');
+                    opt.value = book.id;
+                    opt.textContent = book.name;
+                    bookSelect.appendChild(opt);
+                }
+            });
+            
+            bookSelect.onchange = () => this.populateChapters();
+            chapterSelect.onchange = () => this.populateVerses();
+            
+            document.getElementById('bible-view-btn').onclick = () => this.loadBibleContent();
+            
+            this.populateChapters();
+        }
+    }
+
+    populateChapters() {
+        const bookId = parseInt(document.getElementById('bible-book-select').value);
+        const chapterSelect = document.getElementById('bible-chapter-select');
+        const book = BIBLE_META.find(b => b.id === bookId);
+        
+        chapterSelect.innerHTML = '';
+        
+        // Only show chapters that have content in BIBLE_VERSES
+        const availableChapters = Object.keys(BIBLE_VERSES)
+            .filter(key => key.startsWith(`${bookId}-`))
+            .map(key => parseInt(key.split('-')[1]))
+            .sort((a, b) => a - b);
+
+        availableChapters.forEach(i => {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `${i}장`;
+            chapterSelect.appendChild(opt);
+        });
+        this.populateVerses();
+    }
+
+    populateVerses() {
+        const bookId = parseInt(document.getElementById('bible-book-select').value);
+        const chapter = parseInt(document.getElementById('bible-chapter-select').value);
+        const verseSelect = document.getElementById('bible-verse-select');
+        
+        verseSelect.innerHTML = '<option value="all">장 전체</option>';
+        
+        // Get available verses for this chapter from data
+        const verses = getChapter(bookId, chapter);
+        if (verses) {
+            verses.forEach((v, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx + 1;
+                opt.textContent = `${idx + 1}절`;
+                verseSelect.appendChild(opt);
+            });
+        } else {
+            // If data doesn't exist for this chapter, just show dummy verses based on meta if needed, 
+            // but our bible_data.js only has a few chapters.
+            // Let's just show what's in BIBLE_VERSES.
+        }
+    }
+
+    loadBibleContent() {
+        const bookId = parseInt(document.getElementById('bible-book-select').value);
+        const chapter = parseInt(document.getElementById('bible-chapter-select').value);
+        const verseVal = document.getElementById('bible-verse-select').value;
+        const book = BIBLE_META.find(b => b.id === bookId);
+        
+        let title = `${book.name} ${chapter}장`;
+        let content = "";
+        
+        if (verseVal === 'all') {
+            const verses = getChapter(bookId, chapter);
+            if (verses) {
+                content = verses.map((v, i) => `[${i+1}] ${v}`).join('\n');
+            } else {
+                content = "해당 장의 데이터가 수록되지 않았습니다. (샘플 데이터 확인 필요)";
+            }
+        } else {
+            const vIdx = parseInt(verseVal);
+            const vText = getVerse(bookId, chapter, vIdx);
+            title += ` ${vIdx}절`;
+            content = vText || "해당 절의 데이터가 없습니다.";
+        }
+        
+        const bibleArticle = {
+            id: Date.now(),
+            channel: 'bible',
+            category: '성경',
+            title: title,
+            content: content,
+            meta: `${book.testament === 'OT' ? '구약' : '신약'} • 개역한글`,
+            icon: 'fa-bible',
+            read: false,
+            saved: false
+        };
+        
+        // For bible, we don't necessarily want to save it to MOCK_DATA permanently, 
+        // but to use the player, we should probably add it to a temporary list or MOCK_DATA.
+        // Let's add it to MOCK_DATA so it shows up in the list.
+        MOCK_DATA = MOCK_DATA.filter(a => a.channel !== 'bible'); // Clear previous bible selections from list to keep it clean
+        MOCK_DATA.unshift(bibleArticle);
+        this.renderArticles();
+        this.selectArticle(bibleArticle);
     }
 
     renderFavoriteChannels() {
@@ -258,7 +392,7 @@ class AudioPlayer {
                         <div class="play-indicator"><i class="fas fa-play"></i></div>
                     </div>
                 </div>
-                <div class="article-body" id="body-${article.id}">${article.content}</div>
+                <div class="article-body ${article.channel === 'routine' ? 'expanded' : ''}" id="body-${article.id}" style="${article.channel === 'routine' ? 'max-height: none; opacity: 1; padding-top: 16px;' : ''}">${article.content}</div>
             `;
             
             card.querySelector('.article-info').onclick = (e) => { e.stopPropagation(); this.toggleExpand(card); };
@@ -272,121 +406,88 @@ class AudioPlayer {
         if (this.currentArticle) this.updateCardUI(this.currentArticle.id);
     }
 
-    async fetchRealNews() {
+    async fetchRealNews(silent = false) {
         const btn = document.getElementById('fetch-news-btn');
-        if (btn) {
+        if (btn && !silent) {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right: 5px;"></i> 가져오는 중...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right: 5px;"></i> 소식 수집 중...';
             btn.style.opacity = '0.7';
             btn.style.cursor = 'not-allowed';
         }
 
+        const rssFeeds = [
+            { category: '정치', url: "https://www.yonhapnewstv.co.kr/category/news/politics/feed/" },
+            { category: '경제', url: "https://www.yonhapnewstv.co.kr/category/news/economy/feed/" },
+            { category: '사회', url: "https://www.yonhapnewstv.co.kr/category/news/society/feed/" },
+            { category: '세계', url: "https://www.yonhapnewstv.co.kr/category/news/international/feed/" },
+            { category: 'IT/과학', url: "https://www.yonhapnewstv.co.kr/category/news/culture/feed/" } // IT/과학은 문화/생활 피드로 대체
+        ];
+
+        let totalCount = 0;
+        const newArticles = [];
+
         try {
-            // rss2json API bypasses CORS and parses the RSS into a clean JSON format
-            const rssUrl = "https://www.yonhapnewstv.co.kr/category/news/headline/feed/";
-            const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
-            
-            const response = await fetch(proxyUrl);
-            const data = await response.json();
-            
-            if (data.status !== 'ok') {
-                throw new Error("RSS 변환 서버 응답 오류");
-            }
-            
-            const newArticles = [];
-            let count = 0;
-            
-            // 날짜순으로 정렬 (최신순)
-            data.items.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-            
-            const itemsToFetch = data.items.slice(0, 5); // 상위 5개만 가져오기
-            
-            for (let i = 0; i < itemsToFetch.length; i++) {
-                const item = itemsToFetch[i];
-                const title = item.title || "";
-                const link = item.link || "";
+            for (const feed of rssFeeds) {
+                if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> [${feed.category}] 수집 중...`;
                 
-                // 중복 확인
-                const isDuplicate = MOCK_DATA.some(a => a.title.includes(title.replace(/\[.*?\]/g, '').trim()));
-                if (isDuplicate) continue;
-
-                if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> 요약 중 (${count+1}/${itemsToFetch.length})...`;
-
                 try {
-                    const aiResponse = await fetch(API_BASE + "/summarize", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ url: link, category: "뉴스" })
-                    });
+                    const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+                    const response = await fetch(proxyUrl);
+                    const data = await response.json();
+                    
+                    if (data.status !== 'ok') continue;
 
-                    if (aiResponse.ok) {
-                        const aiData = await aiResponse.json();
-                        newArticles.push({
-                            // i=0(최신)인 기사가 가장 큰 ID를 갖도록 하여 정렬 순서 보장
-                            id: Date.now() + (itemsToFetch.length - i),
-                            channel: 'news',
-                            category: '실시간',
-                            title: aiData.title,
-                            content: aiData.content,
-                            meta: aiData.meta + " • 연합뉴스TV",
-                            icon: 'fa-rss',
-                            read: false,
-                            saved: false,
-                            source_url: aiData.source_url
-                        });
-                        count++;
-                    } else {
+                    // 각 카테고리별로 상위 3개씩만 가져오기
+                    const itemsToFetch = data.items.slice(0, 3);
+                    
+                    for (let i = 0; i < itemsToFetch.length; i++) {
+                        const item = itemsToFetch[i];
+                        const title = (item.title || "").replace(/\[.*?\]/g, '').trim();
+                        
+                        // 중복 확인
+                        if (MOCK_DATA.some(a => a.title === title) || newArticles.some(a => a.title === title)) continue;
+
                         const contentRaw = item.content || item.description || "";
                         const tempDiv = document.createElement("div");
                         tempDiv.innerHTML = contentRaw;
                         let textContent = (tempDiv.textContent || tempDiv.innerText || "").trim();
-                        
+                        textContent = textContent.replace(/\s+/g, ' ');
+
                         newArticles.push({
-                            id: Date.now() + (itemsToFetch.length - i),
+                            id: Date.now() + Math.floor(Math.random() * 1000),
                             channel: 'news',
-                            category: '실시간',
-                            title: title.replace(/\[.*?\]/g, '').trim(),
+                            category: feed.category,
+                            title: title,
                             content: textContent,
-                            meta: `연합뉴스TV 실시간 • 요약 실패`,
+                            meta: `연합뉴스TV • ${new Date(item.pubDate).toLocaleTimeString()}`,
                             icon: 'fa-rss',
                             read: false,
                             saved: false,
-                            source_url: link
+                            source_url: item.link
                         });
-                        count++;
+                        totalCount++;
                     }
-                } catch (e) {
-                    console.warn("Summary failed for item:", title, e);
+                } catch (err) {
+                    console.warn(`Failed to fetch ${feed.category} news:`, err);
                 }
             }
             
             if (newArticles.length > 0) {
                 MOCK_DATA = [...newArticles, ...MOCK_DATA];
-            }
-            
-            if (count > 0) {
                 saveData();
-                this.currentChannel = 'news';
-                this.currentCategory = '전체';
-                
-                // Update UI tabs
-                document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
-                document.querySelector('.channel-btn[data-channel="news"]').classList.add('active');
-                document.getElementById('category-tabs').style.display = 'block';
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                document.querySelector('.tab').classList.add('active');
-                
-                this.renderArticles();
-                alert(`${count}개의 최신 뉴스를 성공적으로 가져왔습니다!`);
+                if (!silent) {
+                    this.renderArticles();
+                    alert(`${totalCount}개의 분야별 최신 뉴스를 가져왔습니다!`);
+                }
             } else {
-                alert("새로운 뉴스가 없거나 이미 모두 가져왔습니다.");
+                if (!silent) alert("새로운 뉴스가 없거나 이미 모두 가져왔습니다.");
             }
             
         } catch (error) {
             console.error("News fetch error:", error);
-            alert("뉴스를 가져오는 데 실패했습니다. 네트워크 상태를 확인해주세요.");
+            if (!silent) alert("뉴스를 가져오는 데 실패했습니다.");
         } finally {
-            if (btn) {
+            if (btn && !silent) {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-sync-alt" style="margin-right: 5px;"></i> 뉴스 가져오기';
                 btn.style.opacity = '1';
@@ -692,7 +793,7 @@ class AudioPlayer {
                                 const aiResponse = await fetch(API_BASE + "/summarize", {
                                     method: "POST",
                                     headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ url: item.link, category: "뉴스" })
+                                    body: JSON.stringify({ url: item.link, category: "뉴스", full_content: true })
                                 });
 
                                 if (aiResponse.ok) {
@@ -904,6 +1005,250 @@ class AudioPlayer {
             addContentInput.value = "";
             addModal.classList.add('hidden');
         };
+
+        const settingsModal = document.getElementById('settings-modal');
+        const profileBtn = document.getElementById('profile-btn');
+        const headerSettingsBtn = document.getElementById('header-settings-btn');
+        const closeSettingsBtn = document.getElementById('close-settings-modal');
+        const saveSettingsBtn = document.getElementById('save-settings-btn');
+        const addStockBtn = document.getElementById('add-stock-btn');
+        const stockInput = document.getElementById('stock-input');
+
+        const openSettings = () => {
+            console.log('Opening settings...');
+            this.loadSettingsToUI();
+            if (settingsModal) {
+                settingsModal.style.display = 'flex';
+                settingsModal.classList.remove('hidden');
+            }
+        };
+
+        if (profileBtn) profileBtn.onclick = openSettings;
+        if (headerSettingsBtn) headerSettingsBtn.onclick = openSettings;
+
+        if (closeSettingsBtn) {
+            closeSettingsBtn.onclick = () => {
+                settingsModal.style.display = 'none';
+                settingsModal.classList.add('hidden');
+            };
+        }
+
+        if (addStockBtn && stockInput) {
+            addStockBtn.onclick = () => {
+                const stock = stockInput.value.trim();
+                if (stock && !this.userProfile.stockInterests.includes(stock)) {
+                    this.userProfile.stockInterests.push(stock);
+                    this.renderStockTags();
+                    stockInput.value = '';
+                }
+            };
+            stockInput.onkeypress = (e) => {
+                if (e.key === 'Enter') addStockBtn.click();
+            };
+        }
+
+        if (saveSettingsBtn) {
+            saveSettingsBtn.onclick = () => {
+                this.userProfile.name = document.getElementById('user-name-input').value.trim() || '사용자';
+                this.userProfile.bibleMode = document.getElementById('bible-mode-select').value;
+                
+                const checkedCats = [];
+                document.querySelectorAll('input[name="news-cat"]:checked').forEach(el => checkedCats.push(el.value));
+                this.userProfile.newsInterests = checkedCats;
+                
+                localStorage.setItem('userProfile', JSON.stringify(this.userProfile));
+                settingsModal.classList.add('hidden');
+                alert('설정이 저장되었습니다!');
+            };
+        }
+
+        // Morning Routine Listener
+        const morningRoutineBtn = document.getElementById('morning-routine-btn');
+        if (morningRoutineBtn) {
+            morningRoutineBtn.onclick = () => this.startMorningRoutine();
+        }
+    }
+
+    loadSettingsToUI() {
+        document.getElementById('user-name-input').value = this.userProfile.name;
+        document.getElementById('bible-mode-select').value = this.userProfile.bibleMode;
+        
+        document.querySelectorAll('input[name="news-cat"]').forEach(el => {
+            el.checked = this.userProfile.newsInterests.includes(el.value);
+        });
+        
+        this.renderStockTags();
+    }
+
+    renderStockTags() {
+        const container = document.getElementById('stock-tags-container');
+        if (!container) return;
+        container.innerHTML = '';
+        
+        this.userProfile.stockInterests.forEach((stock, idx) => {
+            const tag = document.createElement('div');
+            tag.className = 'stock-tag';
+            tag.innerHTML = `${stock} <i class="fas fa-times" data-idx="${idx}"></i>`;
+            tag.querySelector('i').onclick = () => {
+                this.userProfile.stockInterests.splice(idx, 1);
+                this.renderStockTags();
+            };
+            container.appendChild(tag);
+        });
+    }
+
+    async startMorningRoutine() {
+        const routineBtn = document.getElementById('morning-routine-btn');
+        const originalHTML = routineBtn.innerHTML;
+        routineBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 루틴 구성 중...';
+        routineBtn.disabled = true;
+
+        try {
+            const playlist = await this.buildMorningPlaylist();
+            
+            if (playlist.length === 0) {
+                alert('모닝 루틴을 구성할 콘텐츠가 없습니다.');
+                return;
+            }
+
+            // Clear current list and add routine articles
+            MOCK_DATA = MOCK_DATA.filter(a => a.channel !== 'routine');
+            playlist.forEach(a => MOCK_DATA.unshift(a));
+            
+            this.currentChannel = 'routine';
+            this.updateChannelUI();
+            this.renderArticles();
+            
+            // Start playing the first item (Greeting)
+            this.selectArticle(playlist[0]);
+            
+        } catch (e) {
+            console.error(e);
+            alert('모닝 루틴을 시작하는 중 오류가 발생했습니다.');
+        } finally {
+            routineBtn.innerHTML = originalHTML;
+            routineBtn.disabled = false;
+        }
+    }
+
+    async buildMorningPlaylist() {
+        const playlist = [];
+        const now = new Date();
+        const baseId = Date.now(); // We will SUBTRACT from this to ensure order if sorted b-a
+        const days = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+        
+        // 1. Greeting (Highest ID -> Top)
+        const greetingText = `좋은 아침입니다, ${this.userProfile.name}님. 오늘은 ${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${days[now.getDay()]}입니다. 당신을 위한 맞춤 모닝 루틴을 시작합니다.`;
+        playlist.push({
+            id: baseId + 1000,
+            channel: 'routine',
+            category: '인사',
+            title: `${this.userProfile.name}님, 좋은 아침입니다!`,
+            content: greetingText,
+            meta: '모닝 루틴 • 1단계',
+            icon: 'fa-sun',
+            read: false
+        });
+
+        // 2. Bible
+        let bibleProgress = JSON.parse(localStorage.getItem('bibleProgress')) || { bookId: 1, chapter: 1 };
+        const book = BIBLE_META.find(b => b.id === bibleProgress.bookId);
+        const verses = getChapter(bibleProgress.bookId, bibleProgress.chapter);
+        
+        if (verses) {
+            playlist.push({
+                id: baseId + 900,
+                channel: 'routine',
+                category: '성경',
+                title: `오늘의 말씀: ${book.name} ${bibleProgress.chapter}장`,
+                content: verses.map((v, i) => `[${i+1}] ${v}`).join('\n'),
+                meta: '모닝 루틴 • 2단계',
+                icon: 'fa-bible',
+                read: false
+            });
+            // ... (progress update remains same)
+            
+            // Update progress for next time (simplified: just increment chapter)
+            let nextChapter = bibleProgress.chapter + 1;
+            let nextBookId = bibleProgress.bookId;
+            if (nextChapter > book.chapters) {
+                nextChapter = 1;
+                nextBookId = (bibleProgress.bookId % 66) + 1;
+            }
+            localStorage.setItem('bibleProgress', JSON.stringify({ bookId: nextBookId, chapter: nextChapter }));
+        }
+
+        // 3. News
+        // Fetch fresh news if needed
+        await this.fetchRealNews(true); // silent fetch
+        
+        const interestedNews = MOCK_DATA.filter(a => a.channel === 'news' && this.userProfile.newsInterests.includes(a.category));
+        // Take top 1 from each interested category
+        const selectedNews = [];
+        this.userProfile.newsInterests.forEach(cat => {
+            const topNews = interestedNews.find(a => a.category === cat);
+            if (topNews) selectedNews.push(topNews);
+        });
+
+        if (selectedNews.length > 0) {
+            selectedNews.forEach((news, idx) => {
+                playlist.push({
+                    ...news,
+                    id: baseId + 800 - idx,
+                    channel: 'routine',
+                    meta: `모닝 루틴 • 뉴스 브리핑`
+                });
+            });
+        }
+
+        // 4. Stocks
+        if (this.userProfile.stockInterests.length > 0) {
+            for (let i = 0; i < this.userProfile.stockInterests.length; i++) {
+                const stockName = this.userProfile.stockInterests[i];
+                try {
+                    const response = await fetch(API_BASE + "/naver_news", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ query: `${stockName} 주가` })
+                    });
+                    const data = await response.json();
+                    const item = data.items?.[0];
+                    if (item) {
+                        const tempDiv = document.createElement("div");
+                        tempDiv.innerHTML = item.description;
+                        const cleanDesc = (tempDiv.textContent || tempDiv.innerText || "").replace(/\s+/g, ' ').trim();
+
+                        playlist.push({
+                            id: baseId + 700 - i,
+                            channel: 'routine',
+                            category: '주식',
+                            title: `관심 종목 소식: ${stockName}`,
+                            content: cleanDesc,
+                            meta: `모닝 루틴 • 주식 브리핑`,
+                            icon: 'fa-chart-line',
+                            read: false,
+                            source_url: item.link
+                        });
+                    }
+                } catch (err) {
+                    console.warn(`Failed to fetch news for ${stockName}`, err);
+                }
+            }
+        }
+
+        // 5. Outro (Lowest ID -> Bottom)
+        playlist.push({
+            id: baseId - 1,
+            channel: 'routine',
+            category: '인사',
+            title: '오늘도 활기찬 하루 되세요!',
+            content: '이상으로 오늘의 모닝 루틴을 마칩니다. 오늘도 행복하고 보람찬 하루 보내시기 바랍니다. 감사합니다.',
+            meta: '모닝 루틴 • 마무리',
+            icon: 'fa-heart',
+            read: false
+        });
+
+        return playlist;
     }
 
     setViewMode(mode, btn) {

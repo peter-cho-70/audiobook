@@ -24,14 +24,17 @@
                 <button class="channel-btn" data-channel="stocks">증권</button>
                 <button class="channel-btn" data-channel="knowledge">지식</button>
                 <button class="channel-btn" data-channel="youtube">유튜브</button>
+                <button class="channel-btn" data-channel="bible">성경</button>
+                <button class="channel-btn highlight" id="morning-routine-btn" data-channel="routine"><i class="fas fa-sun"></i> 모닝 루틴</button>
             </nav>
             <div class="user-actions">
                 <div class="view-mode-toggle">
                     <button id="view-mode-pc" class="view-btn active" title="PC 모드"><i class="fas fa-desktop"></i></button>
                     <button id="view-mode-mobile" class="view-btn" title="모바일 모드"><i class="fas fa-mobile-screen"></i></button>
                 </div>
-                <button id="refresh-btn"><i class="fas fa-rotate"></i></button>
-                <div class="avatar"></div>
+                <button id="refresh-btn" title="새로고침"><i class="fas fa-rotate"></i></button>
+                <button id="header-settings-btn" class="sub-btn" title="설정" style="font-size: 1.5rem;"><i class="fas fa-cog"></i></button>
+                <div class="avatar" id="profile-btn" title="사용자 프로필 설정"></div>
             </div>
         </header>
 
@@ -45,6 +48,33 @@
                     <button class="tab">사회</button>
                     <button class="tab">IT/과학</button>
                     <button class="tab">세계</button>
+                </div>
+            </section>
+
+            <!-- Zone B-2: Bible Selector (Only for Bible) -->
+            <section id="bible-selector" style="display: none; margin-bottom: 25px;">
+                <div class="bible-selector-card glass">
+                    <div class="selector-group">
+                        <label><i class="fas fa-book"></i> 성경 선택</label>
+                        <select id="bible-book-select" class="premium-select">
+                            <!-- Books will be injected -->
+                        </select>
+                    </div>
+                    <div class="selector-group">
+                        <label><i class="fas fa-list-ol"></i> 장</label>
+                        <select id="bible-chapter-select" class="premium-select">
+                            <!-- Chapters will be injected -->
+                        </select>
+                    </div>
+                    <div class="selector-group">
+                        <label><i class="fas fa-bookmark"></i> 절</label>
+                        <select id="bible-verse-select" class="premium-select">
+                            <!-- Verses will be injected -->
+                        </select>
+                    </div>
+                    <button id="bible-view-btn" class="bible-action-btn">
+                        <i class="fas fa-book-open"></i> 말씀 읽기
+                    </button>
                 </div>
             </section>
 
@@ -198,8 +228,56 @@
                 </button>
             </div>
         </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px); z-index: 5000; display: none; justify-content: center; align-items: center; padding: 20px;">
+        <div class="modal-content glass" style="width: 100%; max-width: 500px; padding: 30px; border-radius: 24px; position: relative; border: 1px solid var(--accent-color); box-shadow: 0 0 30px rgba(124, 77, 255, 0.2); overflow-y: auto; max-height: 90vh;">
+            <button id="close-settings-modal" style="position: absolute; top: 20px; right: 20px; background: transparent; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer; z-index: 10;"><i class="fas fa-times"></i></button>
+            
+            <h2 style="margin-bottom: 25px; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; color: white;">
+                <i class="fas fa-user-gear" style="color: var(--accent-color);"></i> 개인 맞춤 설정
+            </h2>
+
+            <div class="settings-section" style="margin-bottom: 20px;">
+                <label class="settings-label">사용자 이름</label>
+                <input type="text" id="user-name-input" placeholder="이름을 입력하세요" class="premium-input" style="width: 100%;">
+            </div>
+
+            <div class="settings-section" style="margin-bottom: 20px;">
+                <label class="settings-label">뉴스 관심 분야 (모닝 루틴용)</label>
+                <div class="checkbox-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <label class="custom-checkbox"><input type="checkbox" name="news-cat" value="정치"><span>정치</span></label>
+                    <label class="custom-checkbox"><input type="checkbox" name="news-cat" value="경제"><span>경제</span></label>
+                    <label class="custom-checkbox"><input type="checkbox" name="news-cat" value="사회"><span>사회</span></label>
+                    <label class="custom-checkbox"><input type="checkbox" name="news-cat" value="IT/과학"><span>IT/과학</span></label>
+                    <label class="custom-checkbox"><input type="checkbox" name="news-cat" value="세계"><span>세계</span></label>
+                </div>
+            </div>
+
+            <div class="settings-section" style="margin-bottom: 20px;">
+                <label class="settings-label">📈 관심 주식 (종목명 입력)</label>
+                <div id="stock-tags-container" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;"></div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="stock-input" placeholder="예: 삼성전자" class="premium-input" style="flex: 1; padding: 10px 15px;">
+                    <button id="add-stock-btn" class="bible-action-btn" style="padding: 10px 15px; font-size: 0.85rem;">추가</button>
+                </div>
+            </div>
+
+            <div class="settings-section" style="margin-bottom: 25px;">
+                <label class="settings-label">📖 성경 모드</label>
+                <select id="bible-mode-select" class="premium-select" style="width: 100%;">
+                    <option value="sequential">순서대로 읽기 (진도 자동 저장)</option>
+                    <option value="random">무작위 추천</option>
+                </select>
+            </div>
+
+            <button id="save-settings-btn" class="add-submit-btn" style="width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--accent-color); color: white; font-size: 1.1rem; font-weight: 700; cursor: pointer;">
+                설정 저장하기 <i class="fas fa-check" style="margin-left: 8px;"></i>
+            </button>
+        </div>
     </div>
 
+    <script src="bible/bible_data.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
